@@ -3,6 +3,7 @@ name: 2-Rust CI
 
 # Ci should be run on...
 on:
+  workflow_dispatch:
   # Every pull request (will need approval for new contributors)
   pull_request:
   # Every push to...
