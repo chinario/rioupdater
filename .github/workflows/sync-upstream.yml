@@ -172,3 +172,20 @@ jobs:
           git push https://${{ secrets.REPO_TOKEN }}@github.com/chinario/rioupdater.git "$LATEST_TAG" --force
 
           echo "标签 $LATEST_TAG 推送成功!"
+
+      - name: Trigger release workflow
+        if: steps.check_updates.outputs.has_updates == 'true' && steps.check_tags.outputs.has_new_tag == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          LATEST_TAG="${{ steps.check_tags.outputs.latest_upstream_tag }}"
+          echo "触发 release workflow for tag: $LATEST_TAG"
+          
+          # 使用 GitHub API 手动触发 release workflow
+          gh api \
+            --method POST \
+            -H "Accept: application/vnd.github.v3+json" \
+            /repos/chinario/rioupdater/actions/workflows/release.yml/dispatches \
+            -f ref="$LATEST_TAG"
+          
+          echo "Release workflow 已触发!"
