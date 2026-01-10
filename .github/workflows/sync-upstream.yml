@@ -161,8 +161,12 @@ jobs:
           LATEST_TAG="${{ steps.check_tags.outputs.latest_upstream_tag }}"
           echo "推送新标签: $LATEST_TAG"
 
-          # 将上游标签推送到本地
-          git tag "$LATEST_TAG" "upstream/$LATEST_TAG" -f
+          # 获取上游标签的 commit SHA
+          TAG_COMMIT=$(git rev-parse "refs/tags/$LATEST_TAG" 2>/dev/null || git rev-parse "$LATEST_TAG^{commit}")
+          echo "标签对应的 commit: $TAG_COMMIT"
+
+          # 在本地创建标签指向同一个 commit
+          git tag "$LATEST_TAG" "$TAG_COMMIT" -f
 
           # 推送标签到 GitHub
           git push https://${{ secrets.REPO_TOKEN }}@github.com/chinario/rioupdater.git "$LATEST_TAG" --force
