@@ -323,6 +323,16 @@ pub(crate) async fn get_latest_stable_release(
         }
     }
 
+    // CNB 也提供了 /releases/latest 端点
+    #[cfg(feature = "cnb_registry")]
+    if release_type == &ReleaseSourceType::Cnb {
+        if let Ok(Some(release)) =
+            cnb_cool::get_latest_cnb_release(name, owner, app_name, tokens.cnb.clone()).await
+        {
+            return Ok(Some(release));
+        }
+    }
+
     let releases = get_release_list(name, owner, app_name, release_type, tokens).await?;
     Ok(releases
         .into_iter()
