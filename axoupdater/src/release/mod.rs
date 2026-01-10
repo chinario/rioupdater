@@ -6,10 +6,10 @@ use crate::{errors::*, AuthorizationTokens, AxoUpdater, UpdateRequest, Version};
 
 #[cfg(feature = "axo_releases")]
 pub(crate) mod axodotdev;
-#[cfg(feature = "github_releases")]
-pub(crate) mod github;
 #[cfg(feature = "cnb_registry")]
 pub(crate) mod cnb_cool;
+#[cfg(feature = "github_releases")]
+pub(crate) mod github;
 
 /// A struct representing a specific release, either from GitHub or Axo Releases.
 #[derive(Clone, Debug)]
@@ -200,7 +200,8 @@ pub(crate) async fn get_specific_version(
         }
         #[cfg(feature = "cnb_registry")]
         ReleaseSourceType::Cnb => {
-            cnb_cool::get_specific_cnb_version(name, owner, app_name, version, tokens.cnb.clone()).await?
+            cnb_cool::get_specific_cnb_version(name, owner, app_name, version, tokens.cnb.clone())
+                .await?
         }
         #[cfg(not(feature = "cnb_registry"))]
         ReleaseSourceType::Cnb => {

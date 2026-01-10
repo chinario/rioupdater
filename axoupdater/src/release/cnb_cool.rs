@@ -61,12 +61,16 @@ fn build_client(token: Option<&str>) -> AxoupdateResult<Client> {
 
         // CNB API requires direct token value, not "Bearer {token}"
         let auth_value = axoasset::reqwest::header::HeaderValue::from_str(token).map_err(|e| {
-            AxoupdateError::Io(std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string()))
+            AxoupdateError::Io(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                e.to_string(),
+            ))
         })?;
         headers.insert("Authorization", auth_value);
 
         // CNB API requires specific Accept header
-        let accept_value = axoasset::reqwest::header::HeaderValue::from_static("application/vnd.cnb.api+json");
+        let accept_value =
+            axoasset::reqwest::header::HeaderValue::from_static("application/vnd.cnb.api+json");
         headers.insert("Accept", accept_value);
 
         builder = builder.default_headers(headers);
@@ -105,10 +109,7 @@ pub(crate) async fn get_cnb_releases(
     let url = format!("{}/{}/-/releases", CNB_API_BASE, repo_slug);
 
     let client = build_client(token.as_deref())?;
-    let response = client
-        .get(&url)
-        .send()
-        .await?;
+    let response = client.get(&url).send().await?;
 
     if !response.status().is_success() {
         let status = response.status();
