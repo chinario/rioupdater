@@ -1,4 +1,4 @@
-name: Sync from Upstream
+name: 1-Sync from Upstream
 
 on:
   # 每天凌晨3点运行一次(UTC时间)

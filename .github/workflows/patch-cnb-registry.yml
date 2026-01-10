@@ -1,4 +1,4 @@
-name: Apply CNB Registry Patch
+name: 3-Apply CNB Registry Patch
 
 on:
   workflow_dispatch:
