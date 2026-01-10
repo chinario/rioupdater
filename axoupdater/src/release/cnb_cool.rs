@@ -114,10 +114,11 @@ pub(crate) async fn get_cnb_releases(
     if !response.status().is_success() {
         let status = response.status();
         let message = response.text().await.unwrap_or_default();
-        return Err(AxoupdateError::Io(std::io::Error::new(
-            std::io::ErrorKind::Other,
-            format!("CNB API error: {} - {}", status.as_u16(), message),
-        )));
+        return Err(AxoupdateError::Io(std::io::Error::other(format!(
+            "CNB API error: {} - {}",
+            status.as_u16(),
+            message
+        ))));
     }
 
     let cnb_response: CnbReleaseResponse = response.json().await?;
