@@ -42,12 +42,10 @@ jobs:
           toolchain: stable
           components: clippy
       - uses: swatinem/rust-cache@v2
-      - uses: actions-rs/clippy-check@v1
+      - name: Run clippy
         env:
           PWD: ${{ env.GITHUB_WORKSPACE }}
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          args: --workspace --tests --examples
+        run: cargo clippy --workspace --tests --examples -- -D warnings
 
   # Make sure the docs build without warnings
   docs:
