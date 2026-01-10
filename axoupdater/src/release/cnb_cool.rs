@@ -4,7 +4,7 @@ use crate::errors::*;
 use crate::release::{Asset, Release};
 use crate::Version;
 
-use reqwest::Client;
+use axoasset::reqwest::Client;
 use serde::Deserialize;
 
 const CNB_API_BASE: &str = "https://api.cnb.cool";
@@ -48,18 +48,18 @@ fn build_client(token: Option<&str>) -> AxoupdateResult<Client> {
     let mut builder = Client::builder();
 
     if let Some(token) = token {
-        let mut headers = reqwest::header::HeaderMap::new();
+        let mut headers = axoasset::reqwest::header::HeaderMap::new();
 
         // CNB API requires direct token value, not "Bearer {token}"
         headers.insert(
             "Authorization",
-            reqwest::header::HeaderValue::from_str(token)?,
+            axoasset::reqwest::header::HeaderValue::from_str(token)?,
         );
 
         // CNB API requires specific Accept header
         headers.insert(
             "Accept",
-            reqwest::header::HeaderValue::from_str("application/vnd.cnb.api+json")?,
+            axoasset::reqwest::header::HeaderValue::from_str("application/vnd.cnb.api+json")?,
         );
 
         builder = builder.default_headers(headers);
@@ -107,9 +107,7 @@ pub(crate) async fn get_cnb_releases(
         let status = response.status();
         let message = response.text().await.unwrap_or_default();
         return Err(AxoupdateError::Reqwest(
-            axoasset::reqwest::Error::from(
-                axoasset::reqwest::StatusCode::from_u16(status.as_u16()).unwrap()
-            )
+            axoasset::reqwest::Error::from(axoasset::reqwest::StatusCode::from_u16(status.as_u16()).unwrap()),
         ));
     }
 
