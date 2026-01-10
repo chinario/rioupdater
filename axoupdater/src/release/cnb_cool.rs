@@ -17,29 +17,38 @@ struct CnbReleaseResponse {
 
 #[derive(Debug, Deserialize)]
 struct CnbRelease {
+    #[allow(dead_code)]
     id: String,
     tag_name: String,
     name: String,
     #[serde(default)]
+    #[allow(dead_code)]
     draft: bool,
     #[serde(default)]
     prerelease: bool,
     #[serde(default)]
+    #[allow(dead_code)]
     is_latest: bool,
+    #[allow(dead_code)]
     created_at: String,
+    #[allow(dead_code)]
     updated_at: String,
+    #[allow(dead_code)]
     published_at: String,
     assets: Vec<CnbAsset>,
 }
 
 #[derive(Debug, Deserialize)]
 struct CnbAsset {
+    #[allow(dead_code)]
     id: String,
     name: String,
+    #[allow(dead_code)]
     size: i64,
     url: String,
     #[serde(rename = "brower_download_url")]
     browser_download_url: String,
+    #[allow(dead_code)]
     #[serde(rename = "content_type")]
     content_type: String,
 }
@@ -51,16 +60,14 @@ fn build_client(token: Option<&str>) -> AxoupdateResult<Client> {
         let mut headers = axoasset::reqwest::header::HeaderMap::new();
 
         // CNB API requires direct token value, not "Bearer {token}"
-        headers.insert(
-            "Authorization",
-            axoasset::reqwest::header::HeaderValue::from_str(token)?,
-        );
+        let auth_value = axoasset::reqwest::header::HeaderValue::from_str(token).map_err(|e| {
+            AxoupdateError::Io(std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string()))
+        })?;
+        headers.insert("Authorization", auth_value);
 
         // CNB API requires specific Accept header
-        headers.insert(
-            "Accept",
-            axoasset::reqwest::header::HeaderValue::from_str("application/vnd.cnb.api+json")?,
-        );
+        let accept_value = axoasset::reqwest::header::HeaderValue::from_static("application/vnd.cnb.api+json");
+        headers.insert("Accept", accept_value);
 
         builder = builder.default_headers(headers);
     }
@@ -106,9 +113,10 @@ pub(crate) async fn get_cnb_releases(
     if !response.status().is_success() {
         let status = response.status();
         let message = response.text().await.unwrap_or_default();
-        return Err(AxoupdateError::Reqwest(
-            axoasset::reqwest::Error::from(axoasset::reqwest::StatusCode::from_u16(status.as_u16()).unwrap()),
-        ));
+        return Err(AxoupdateError::Io(std::io::Error::new(
+            std::io::ErrorKind::Other,
+            format!("CNB API error: {} - {}", status.as_u16(), message),
+        )));
     }
 
     let cnb_response: CnbReleaseResponse = response.json().await?;
