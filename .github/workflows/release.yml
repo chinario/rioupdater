@@ -39,12 +39,6 @@ permissions:
 # If there's a prerelease-style suffix to the version, then the release(s)
 # will be marked as a prerelease.
 on:
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Tag to build release for'
-        required: true
-        type: string
   pull_request:
   push:
     tags:
@@ -56,9 +50,9 @@ jobs:
     runs-on: "ubuntu-22.04"
     outputs:
       val: ${{ steps.plan.outputs.manifest }}
-      tag: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || (github.event_name != 'pull_request' && github.ref_name || '') }}
-      tag-flag: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && contains(inputs.tag, '.') && format('--tag={0}', inputs.tag) || (github.event_name != 'pull_request' && github.ref_name != '' && format('--tag={0}', github.ref_name) || '') }}
-      publishing: ${{ (github.event_name == 'workflow_dispatch' && inputs.tag != '' && contains(inputs.tag, '.')) || (github.event_name != 'pull_request' && github.event_name != 'workflow_dispatch') }}
+      tag: ${{ !github.event.pull_request && github.ref_name || '' }}
+      tag-flag: ${{ !github.event.pull_request && format('--tag={0}', github.ref_name) || '' }}
+      publishing: ${{ !github.event.pull_request }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -82,7 +76,7 @@ jobs:
       # but also really annoying to build CI around when it needs secrets to work right.)
       - id: plan
         run: |
-          dist ${{ needs.plan.outputs.publishing == 'true' && format('host --steps=create --tag={0}', needs.plan.outputs.tag) || 'plan' }} --output-format=json > plan-dist-manifest.json
+          dist ${{ (!github.event.pull_request && format('host --steps=create --tag={0}', github.ref_name)) || 'plan' }} --output-format=json > plan-dist-manifest.json
           echo "dist ran successfully"
           cat plan-dist-manifest.json
           echo "manifest=$(jq -c "." plan-dist-manifest.json)" >> "$GITHUB_OUTPUT"
@@ -270,9 +264,9 @@ jobs:
           rm -f artifacts/*-dist-manifest.json
       - name: Create GitHub Release
         env:
-          PRERELEASE_FLAG: "${{ steps.host.outputs.manifest != '' && fromJson(steps.host.outputs.manifest).announcement_is_prerelease && '--prerelease' || '' }}"
-          ANNOUNCEMENT_TITLE: "${{ steps.host.outputs.manifest != '' && fromJson(steps.host.outputs.manifest).announcement_title || '' }}"
-          ANNOUNCEMENT_BODY: "${{ steps.host.outputs.manifest != '' && fromJson(steps.host.outputs.manifest).announcement_github_body || '' }}"
+          PRERELEASE_FLAG: "${{ fromJson(steps.host.outputs.manifest).announcement_is_prerelease && '--prerelease' || '' }}"
+          ANNOUNCEMENT_TITLE: "${{ fromJson(steps.host.outputs.manifest).announcement_title }}"
+          ANNOUNCEMENT_BODY: "${{ fromJson(steps.host.outputs.manifest).announcement_github_body }}"
           RELEASE_COMMIT: "${{ github.sha }}"
         run: |
           # Write and read notes from a file to avoid quoting breaking things
