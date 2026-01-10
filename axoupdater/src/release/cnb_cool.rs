@@ -123,7 +123,11 @@ fn cnb_release_to_release(cnb_release: CnbRelease, repo_url: &str) -> Release {
 }
 
 // 从 CNB 发布信息创建 Release，过滤掉没有安装器的发布
-fn cnb_release_to_release_checked(cnb_release: CnbRelease, repo_url: &str, app_name: &str) -> Option<Release> {
+fn cnb_release_to_release_checked(
+    cnb_release: CnbRelease,
+    repo_url: &str,
+    app_name: &str,
+) -> Option<Release> {
     // 检查是否包含安装器附件
     let has_installer = cnb_release
         .assets
@@ -139,9 +143,9 @@ fn cnb_release_to_release_checked(cnb_release: CnbRelease, repo_url: &str, app_n
 
 /// 获取最新的 CNB 发布信息
 pub(crate) async fn get_latest_cnb_release(
-    name: &str,     // 仓库名称
-    owner: &str,    // 仓库所有者
-    app_name: &str, // 应用名称
+    name: &str,            // 仓库名称
+    owner: &str,           // 仓库所有者
+    app_name: &str,        // 应用名称
     token: Option<String>, // 可选的访问令牌
 ) -> AxoupdateResult<Option<Release>> {
     let repo_slug = format!("{}/{}", owner, name);
@@ -183,9 +187,9 @@ pub(crate) async fn get_latest_cnb_release(
 
 /// 获取指定仓库的所有 CNB 发布信息（支持分页）
 pub(crate) async fn get_cnb_releases(
-    name: &str,     // 仓库名称
-    owner: &str,    // 仓库所有者
-    app_name: &str, // 应用名称
+    name: &str,            // 仓库名称
+    owner: &str,           // 仓库所有者
+    app_name: &str,        // 应用名称
     token: Option<String>, // 可选的访问令牌
 ) -> AxoupdateResult<Vec<Release>> {
     let repo_slug = format!("{}/{}", owner, name);
@@ -244,10 +248,10 @@ pub(crate) async fn get_cnb_releases(
 
 /// 根据版本号获取特定的 CNB 发布信息
 pub(crate) async fn get_specific_cnb_version(
-    name: &str,     // 仓库名称
-    owner: &str,    // 仓库所有者
-    app_name: &str, // 应用名称
-    version: &Version, // 要查找的版本号
+    name: &str,            // 仓库名称
+    owner: &str,           // 仓库所有者
+    app_name: &str,        // 应用名称
+    version: &Version,     // 要查找的版本号
     token: Option<String>, // 可选的访问令牌
 ) -> AxoupdateResult<Release> {
     let releases = get_cnb_releases(name, owner, app_name, token).await?;
@@ -264,10 +268,10 @@ pub(crate) async fn get_specific_cnb_version(
 
 /// 根据标签获取特定的 CNB 发布信息
 pub(crate) async fn get_specific_cnb_tag(
-    name: &str,     // 仓库名称
-    owner: &str,    // 仓库所有者
-    _app_name: &str, // 应用名称
-    tag: &str,      // 要查找的标签（如 v1.0.0）
+    name: &str,            // 仓库名称
+    owner: &str,           // 仓库所有者
+    _app_name: &str,       // 应用名称
+    tag: &str,             // 要查找的标签（如 v1.0.0）
     token: Option<String>, // 可选的访问令牌
 ) -> AxoupdateResult<Release> {
     let repo_slug = format!("{}/{}", owner, name);
