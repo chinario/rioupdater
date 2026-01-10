@@ -82,21 +82,7 @@ jobs:
       # but also really annoying to build CI around when it needs secrets to work right.)
       - id: plan
         run: |
-          # Only run with --tag if the tag is valid (contains '.' for version format)
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            # For workflow_dispatch, only use --tag if the input tag looks like a version
-            if [ "${{ inputs.tag }}" != "" ] && echo "${{ inputs.tag }}" | grep -q '\.'; then
-              dist host --steps=create --tag=${{ inputs.tag }} --output-format=json > plan-dist-manifest.json
-            else
-              dist plan --output-format=json > plan-dist-manifest.json
-            fi
-          elif [ "${{ github.event_name }}" != "pull_request" ] && [ "${{ github.ref_name }}" != "" ]; then
-            # For tag pushes, use the ref_name as the tag
-            dist host --steps=create --tag=${{ github.ref_name }} --output-format=json > plan-dist-manifest.json
-          else
-            # For pull requests, just run plan
-            dist plan --output-format=json > plan-dist-manifest.json
-          fi
+          dist ${{ needs.plan.outputs.publishing == 'true' && format('host --steps=create --tag={0}', needs.plan.outputs.tag) || 'plan' }} --output-format=json > plan-dist-manifest.json
           echo "dist ran successfully"
           cat plan-dist-manifest.json
           echo "manifest=$(jq -c "." plan-dist-manifest.json)" >> "$GITHUB_OUTPUT"
