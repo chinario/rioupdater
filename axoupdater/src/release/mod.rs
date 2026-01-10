@@ -8,6 +8,8 @@ use crate::{errors::*, AuthorizationTokens, AxoUpdater, UpdateRequest, Version};
 pub(crate) mod axodotdev;
 #[cfg(feature = "github_releases")]
 pub(crate) mod github;
+#[cfg(feature = "cnb_registry")]
+pub(crate) mod cnb_cool;
 
 /// A struct representing a specific release, either from GitHub or Axo Releases.
 #[derive(Clone, Debug)]
@@ -45,6 +47,8 @@ pub enum ReleaseSourceType {
     GitHub,
     /// Axo Releases
     Axo,
+    /// CNB Registry Releases
+    Cnb,
 }
 
 impl fmt::Display for ReleaseSourceType {
@@ -53,6 +57,7 @@ impl fmt::Display for ReleaseSourceType {
         match self {
             Self::GitHub => write!(f, "github"),
             Self::Axo => write!(f, "axodotdev"),
+            Self::Cnb => write!(f, "cnb.cool"),
         }
     }
 }
@@ -85,6 +90,12 @@ impl AxoUpdater {
     pub fn set_axo_token(&mut self, token: &str) -> &mut AxoUpdater {
         self.tokens.axodotdev = Some(token.to_owned());
 
+        self
+    }
+
+    /// Configures AxoUpdater to use a specific CNB Registry token when performing requests.
+    pub fn set_cnb_token(&mut self, token: &str) -> &mut AxoUpdater {
+        self.tokens.cnb = Some(token.to_owned());
         self
     }
 
@@ -187,6 +198,16 @@ pub(crate) async fn get_specific_version(
                 backend: "axodotdev".to_owned(),
             })
         }
+        #[cfg(feature = "cnb_registry")]
+        ReleaseSourceType::Cnb => {
+            cnb_cool::get_specific_cnb_version(name, owner, app_name, version, tokens.cnb.clone()).await?
+        }
+        #[cfg(not(feature = "cnb_registry"))]
+        ReleaseSourceType::Cnb => {
+            return Err(AxoupdateError::BackendDisabled {
+                backend: "cnb.cool".to_owned(),
+            })
+        }
     };
 
     Ok(Some(release))
@@ -221,6 +242,16 @@ pub(crate) async fn get_specific_tag(
                 backend: "axodotdev".to_owned(),
             })
         }
+        #[cfg(feature = "cnb_registry")]
+        ReleaseSourceType::Cnb => {
+            cnb_cool::get_specific_cnb_tag(name, owner, app_name, tag, tokens.cnb.clone()).await?
+        }
+        #[cfg(not(feature = "cnb_registry"))]
+        ReleaseSourceType::Cnb => {
+            return Err(AxoupdateError::BackendDisabled {
+                backend: "cnb.cool".to_owned(),
+            })
+        }
     };
 
     Ok(Some(release))
@@ -250,6 +281,16 @@ pub(crate) async fn get_release_list(
         ReleaseSourceType::Axo => {
             return Err(AxoupdateError::BackendDisabled {
                 backend: "axodotdev".to_owned(),
+            })
+        }
+        #[cfg(feature = "cnb_registry")]
+        ReleaseSourceType::Cnb => {
+            cnb_cool::get_cnb_releases(name, owner, app_name, tokens.cnb.clone()).await?
+        }
+        #[cfg(not(feature = "cnb_registry"))]
+        ReleaseSourceType::Cnb => {
+            return Err(AxoupdateError::BackendDisabled {
+                backend: "cnb.cool".to_owned(),
             })
         }
     };

@@ -65,6 +65,7 @@ pub enum UpdateRequest {
 pub(crate) struct AuthorizationTokens {
     github: Option<String>,
     axodotdev: Option<String>,
+    cnb: Option<String>,
 }
 
 /// Tool used to produce this install receipt

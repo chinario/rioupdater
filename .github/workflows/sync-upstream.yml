@@ -1,0 +1,124 @@
+name: Sync from Upstream
+
+on:
+  # 每天凌晨3点运行一次(UTC时间)
+  schedule:
+    - cron: '0 3 * * *'
+  # 允许手动触发
+  workflow_dispatch:
+  # 当PR合并到main后触发
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  sync-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git
+        run: |
+          git config --global user.name 'GitHub Actions'
+          git config --global user.email 'actions@github.com'
+
+      - name: Add upstream remote
+        run: |
+          git remote add upstream https://github.com/axodotdev/axoupdater.git
+          git fetch upstream
+
+      - name: Check for updates
+        id: check_updates
+        run: |
+          UPSTREAM_MAIN=$(git rev-parse upstream/main)
+          LOCAL_MAIN=$(git rev-parse main)
+
+          echo "upstream_main=$UPSTREAM_MAIN" >> $GITHUB_OUTPUT
+          echo "local_main=$LOCAL_MAIN" >> $GITHUB_OUTPUT
+
+          if [ "$UPSTREAM_MAIN" != "$LOCAL_MAIN" ]; then
+            echo "has_updates=true" >> $GITHUB_OUTPUT
+            echo "发现上游更新!"
+            echo "上游版本: $UPSTREAM_MAIN"
+            echo "本地版本: $LOCAL_MAIN"
+          else
+            echo "has_updates=false" >> $GITHUB_OUTPUT
+            echo "没有发现更新"
+          fi
+
+      - name: Merge upstream changes
+        if: steps.check_updates.outputs.has_updates == 'true'
+        run: |
+          echo "正在合并上游更新..."
+          git merge upstream/main -m "chore: sync with upstream axodotdev/axoupdater"
+
+          # 检查是否有冲突
+          if [ $? -ne 0 ]; then
+            echo "警告: 合并时出现冲突,需要手动解决"
+            echo "请检查以下文件:"
+            git status
+            exit 1
+          fi
+
+          echo "合并成功!"
+
+      - name: Apply CNB Registry patch
+        if: steps.check_updates.outputs.has_updates == 'true'
+        run: |
+          chmod +x .github/scripts/apply_cnb_patch.sh
+          .github/scripts/apply_cnb_patch.sh
+
+      - name: Verify patch
+        if: steps.check_updates.outputs.has_updates == 'true'
+        run: |
+          chmod +x .github/scripts/verify_patch.sh
+          .github/scripts/verify_patch.sh
+
+      - name: Setup Rust
+        if: steps.check_updates.outputs.has_updates == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo registry
+        if: steps.check_updates.outputs.has_updates == 'true'
+        uses: actions/cache@v3
+        with:
+          path: ~/.cargo/registry
+          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Cache cargo index
+        if: steps.check_updates.outputs.has_updates == 'true'
+        uses: actions/cache@v3
+        with:
+          path: ~/.cargo/git
+          key: ${{ runner.os }}-cargo-index-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run cargo check
+        if: steps.check_updates.outputs.has_updates == 'true'
+        run: |
+          cargo check --all-features --workspace
+
+      - name: Format check
+        if: steps.check_updates.outputs.has_updates == 'true'
+        run: cargo fmt --all -- --check
+
+      - name: Clippy check
+        if: steps.check_updates.outputs.has_updates == 'true'
+        run: cargo clippy --all-features --workspace -- -D warnings
+
+      - name: Commit and push
+        if: steps.check_updates.outputs.has_updates == 'true'
+        run: |
+          git add -A
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: sync upstream and reapply CNB Registry patch [skip ci]"
+
+          # 使用个人访问令牌推送(避免触发再次同步)
+          git push https://${{ secrets.REPO_TOKEN }}@github.com/chinario/rioupdater.git main

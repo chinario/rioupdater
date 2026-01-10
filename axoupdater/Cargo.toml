@@ -16,6 +16,7 @@ axo_releases = ["gazenot"]
 blocking = ["tokio"]
 github_releases = ["axoasset/remote"]
 tls_native_roots = ["axoasset/tls-native-roots"]
+cnb_registry = []
 
 [dependencies]
 axoasset = { version = "1.4.0", default-features = false, features = ["json-serde"] }
