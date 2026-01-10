@@ -90,12 +90,14 @@ jobs:
             else
               dist plan --output-format=json > plan-dist-manifest.json
             fi
-          elif [ "${{ github.event_name }}" != "pull_request" ] && [ "${{ github.ref_name }}" != "" ]; then
-            # For tag pushes, use the ref_name as the tag
-            dist host --steps=create --tag=${{ github.ref_name }} --output-format=json > plan-dist-manifest.json
           else
-            # For pull requests, just run plan
-            dist plan --output-format=json > plan-dist-manifest.json
+            if [ "${{ github.event_name }}" != "pull_request" ] && [ "${{ github.ref_name }}" != "" ]; then
+              # For tag pushes, use the ref_name as the tag
+              dist host --steps=create --tag=${{ github.ref_name }} --output-format=json > plan-dist-manifest.json
+            else
+              # For pull requests, just run plan
+              dist plan --output-format=json > plan-dist-manifest.json
+            fi
           fi
           echo "dist ran successfully"
           cat plan-dist-manifest.json
