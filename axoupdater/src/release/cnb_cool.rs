@@ -222,6 +222,7 @@ pub(crate) async fn get_cnb_releases(
             has_more = false;
         } else {
             // 过滤掉没有安装器的发布
+            let original_len = cnb_releases.len();
             let releases: Vec<Release> = cnb_releases
                 .into_iter()
                 .filter_map(|r| cnb_release_to_release_checked(r, &repo_url, app_name))
@@ -230,7 +231,7 @@ pub(crate) async fn get_cnb_releases(
             all_releases.extend(releases);
 
             // 如果返回的数量少于页面大小，说明已到最后一页
-            if cnb_releases.len() < page_size as usize {
+            if original_len < page_size as usize {
                 has_more = false;
             } else {
                 page += 1;
@@ -265,7 +266,7 @@ pub(crate) async fn get_specific_cnb_version(
 pub(crate) async fn get_specific_cnb_tag(
     name: &str,     // 仓库名称
     owner: &str,    // 仓库所有者
-    app_name: &str, // 应用名称
+    _app_name: &str, // 应用名称
     tag: &str,      // 要查找的标签（如 v1.0.0）
     token: Option<String>, // 可选的访问令牌
 ) -> AxoupdateResult<Release> {
