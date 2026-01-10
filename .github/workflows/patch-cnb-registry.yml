@@ -62,5 +62,5 @@ jobs:
           git config --global user.name 'GitHub Actions'
           git config --global user.email 'actions@github.com'
           git add -A
-          git diff --quiet && git diff --staged --quiet || git commit -m "chore: apply CNB Registry support patch"
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: apply CNB Registry support patch [skip ci]"
           git push
