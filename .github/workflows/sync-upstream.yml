@@ -53,6 +53,32 @@ jobs:
             echo "没有发现更新"
           fi
 
+      - name: Check for new tags
+        id: check_tags
+        run: |
+          echo "获取上游标签..."
+          UPSTREAM_TAGS=$(git ls-remote --tags upstream | grep -o 'refs/tags/.*' | cut -d'/' -f3 | sort -V | tail -5)
+          echo "最近5个上游标签:"
+          echo "$UPSTREAM_TAGS"
+
+          echo "获取本地标签..."
+          LOCAL_TAGS=$(git tag -l | sort -V | tail -5)
+          echo "本地标签:"
+          echo "$LOCAL_TAGS"
+
+          # 找出最新的上游标签
+          LATEST_UPSTREAM_TAG=$(echo "$UPSTREAM_TAGS" | tail -1)
+          echo "latest_upstream_tag=$LATEST_UPSTREAM_TAG" >> $GITHUB_OUTPUT
+
+          # 检查该标签是否已在本地存在
+          if git rev-parse "$LATEST_UPSTREAM_TAG" >/dev/null 2>&1; then
+            echo "has_new_tag=false" >> $GITHUB_OUTPUT
+            echo "标签 $LATEST_UPSTREAM_TAG 已存在本地"
+          else
+            echo "has_new_tag=true" >> $GITHUB_OUTPUT
+            echo "发现新标签: $LATEST_UPSTREAM_TAG"
+          fi
+
       - name: Merge upstream changes
         if: steps.check_updates.outputs.has_updates == 'true'
         run: |
@@ -122,3 +148,23 @@ jobs:
 
           # 使用个人访问令牌推送(避免触发再次同步)
           git push https://${{ secrets.REPO_TOKEN }}@github.com/chinario/rioupdater.git main
+
+      - name: Fetch upstream tags
+        if: steps.check_updates.outputs.has_updates == 'true'
+        run: |
+          echo "获取上游所有标签..."
+          git fetch upstream --tags
+
+      - name: Sync and push new tags
+        if: steps.check_updates.outputs.has_updates == 'true' && steps.check_tags.outputs.has_new_tag == 'true'
+        run: |
+          LATEST_TAG="${{ steps.check_tags.outputs.latest_upstream_tag }}"
+          echo "推送新标签: $LATEST_TAG"
+
+          # 将上游标签推送到本地
+          git tag "$LATEST_TAG" "upstream/$LATEST_TAG" -f
+
+          # 推送标签到 GitHub
+          git push https://${{ secrets.REPO_TOKEN }}@github.com/chinario/rioupdater.git "$LATEST_TAG" --force
+
+          echo "标签 $LATEST_TAG 推送成功!"
